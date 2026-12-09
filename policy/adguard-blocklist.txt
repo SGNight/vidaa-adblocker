@@ -1,0 +1,106 @@
+# alvidaa — the TV's DNS blocklist: telemetry sinks, vendor ads, YouTube ads.
+#
+# Evidence: /APPS/domain/domain_list.json (p41 image, ReleaseDate 2026-12-07)
+# on the 55M650ME (endpoints carry the -sa suffix), findings 09/11,
+# and the ad SDK's own embedded fallback map (hisenseUI_applications/UI/apiservice/
+# adService.js + operation-ui/apps/ads/js/app.js).
+#
+# Applied two ways, both reversible:
+#   1. DNS lane — paste these as AdGuard Home per-client rules (ADGUARD_APPLY.md),
+#      or point the TV at the DNS filter (vidaa-adblocker), which reads this same file.
+#   2. Kernel lane — tools/alvidaa.py PRIVACY_TIER1 turns the resolved IPs into
+#      iptables REJECT rules on the TV (drift-check.cjs verifies both lanes).
+#
+# TIER 1 — telemetry/event sinks (block always)
+|evt-na.vidaahub.com^
+|evt-sa.vidaahub.com^
+|ter-jrnl-na.vidaahub.com^
+|ter-jrnl-sa.vidaahub.com^
+|exc-jrnl-na.vidaahub.com^
+|exc-jrnl-sa.vidaahub.com^
+|policy-jrnl-na.vidaahub.com^
+|policy-jrnl-sa.vidaahub.com^
+|dvcstatus-dataretrv.vidaahub.com^
+|file-ul.vidaahub.com^
+|rsc-mntz.vidaahub.com^
+|rpt-mntz.vidaahub.com^
+#
+# The suffix-less journal hosts are the ones the log service actually uses:
+# /APPS/varlocal/logservice/xml/report_policy_xml_file.xml carries
+# ter-jrnl.vidaahub.com and exc-jrnl.vidaahub.com (both 20.170.76.123 - the
+# same collector IP findings 09 recorded under the -na name). The -na/-sa
+# suffixed names in the map are a different set of hostnames, so a rule that
+# lists only the suffixed ones never matched the live traffic.
+|ter-jrnl.vidaahub.com^
+|exc-jrnl.vidaahub.com^
+|policy-jrnl.vidaahub.com^
+|evt.vidaahub.com^
+#
+# TIER 2 — vendor ads and the recommendation feed (block; safe with alvidaa as home)
+|rsc-ads.vidaahub.com^
+|recommend-ui.vidaahub.com^
+|home-ui.vidaahub.com^
+|layout-ui.vidaahub.com^
+|layout-ui-eu.vidaahub.com^
+|topic-ui.vidaahub.com^
+|abtest-tv.vidaahub.com^
+|sport-vidaa.vidaahub.com^
+|ads.vidaahub.com^
+#
+# TIER 3 — DoH evasion countermeasures (the TV resolves vidaahub.com
+# via dns.google/dns-query by design — block the bootstrap so it
+# falls back to this resolver, where the rules above apply)
+|dns.google^
+|dns.google.com^
+|cloudflare-dns.com^
+|one.one.one.one^
+|dns.quad9.net^
+|doh.opendns.com^
+#
+# TIER 4 — YouTube and Google ad/tracking endpoints (the TV's own YouTube app
+# is a WebView client; these are the ad and measurement hosts it reaches for)
+#
+# The two domain rules below stand in for the five host rules this list
+# carried before, and they are the ones the app actually asks for: the
+# label walk matches every subdomain, so ||doubleclick.net^ covers
+# ad.doubleclick.net (the one the YouTube app asks for), googleads.g.,
+# pubads.g., static. and stats.g., and ||googlesyndication.com^ covers
+# pagead2, pagead, ade. and tpc.  Measured on the unit on 2026-12-09: the
+# YouTube app asked for exactly six ad hosts, and these two rules cover
+# all six (findings 20 and 21).
+|ads.youtube.com^
+|adservice.youtube.com^
+|googleadservices.com^
+|www.googleadservices.com^
+|doubleclick.net^
+|googlesyndication.com^
+|adservice.google.com^
+|google-analytics.com^
+|googletagmanager.com^
+|app-measurement.com^
+|admob.com^
+|appsflyer.com^
+|unityads.unity3d.com^
+#
+# KEEP ALLOWED (blocks real function):
+#   ota-tv.vidaahub.com        (firmware updates)
+#   vidaa-base-auth{,-sa,-eu}  (auth/session)
+#   geo-bas-* / bas-* / time-bas-*
+#   img.vidaahub.com           (launcher icon proxy source)
+#   appstore/odinstore         (if you want the store)
+#   voice/* + amazon-voice     (if you use Alexa/voice)
+#   youtube.com, googlevideo.com, youtubei.googleapis.com, ytimg.com, ggpht.com
+#                               (YouTube playback itself — blocking these breaks
+#                               video, not just ads)
+#
+# LIMIT — YouTube in-stream ads: the ad break is negotiated by the media
+# server, in the UMP manifest on googlevideo, for a monetised session
+# (findings 19 and 20).  The ad's media comes from the same googlevideo
+# hosts as the content, so no DNS rule can tell the two apart.  This list
+# removes the ad servers, the ad measurement and the tracking — the ad's
+# own beacons never leave the TV — and the break itself stays.  Removing
+# the break needs a client, not a resolver.
+#
+# NOTE: DoH means this list only binds AFTER the dns.google bootstrap
+# is blocked (Tier 3 above, plus router-side 8.8.8.8:443 block
+# for the TV client if supported).

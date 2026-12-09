@@ -1,0 +1,9 @@
+# a comment
+! title: AdGuard DNS filter
+||ads.example.com^
+|tracker.example.org^
+bare.example.net
+||tagged.example.com^$third-party
+||spaced.example.com^ # trailing comment
+0.0.0.0 hosts.example.com
+||port.example.com:8080^

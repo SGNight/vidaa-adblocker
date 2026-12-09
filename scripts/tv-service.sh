@@ -1,0 +1,42 @@
+#!/bin/sh
+# Start the vidaa-adblocker filter on the TV.
+#
+# This is the rc.local entry, as a file of its own:
+#
+#   if [ -x /var/local/vidaa-adblocker-service.sh ]; then
+#       /var/local/vidaa-adblocker-service.sh &
+#   fi
+#
+# It is idempotent: the filter is started only when no live one holds the
+# pidfile, so the boot entry and a supervisor can both call it without
+# ever running two resolvers on port 53.
+#
+# The resolver's pidfile is written only after it has bound, so a filter
+# that failed to start leaves no pid behind - and the check below would
+# not be fooled by one.
+umask 022
+BASE=/var/local
+DIR=$BASE/vidaa-adblocker
+BIN=$DIR/vidaa-adblocker
+PIDFILE=$DIR/vidaa-adblocker.pid
+LOG=$DIR/vidaa-adblocker.log
+export PATH=$BASE/bin:$PATH
+
+# no filter, no binary, nothing to do
+[ -x $BIN ] || exit 0
+
+# Is a live filter already running?  Same rule as the daemon's: the
+# pidfile names a pid, the cmdline says whether that pid is the filter.
+# The pidfile is read once - a test and a read would be two moments, and
+# the file can vanish between them.
+DPID=$(cat $PIDFILE 2>/dev/null)
+if [ -n "$DPID" ] && [ -d "/proc/$DPID" ]; then
+  CL=$(cat "/proc/$DPID/cmdline" 2>/dev/null)
+  case "$CL" in
+    *vidaa-adblocker*) exit 0 ;;
+  esac
+fi
+
+rm -f $PIDFILE
+"$BIN" --listen 127.0.0.1 --port 53 --blocklist $DIR/blocklist.txt \
+  --pidfile $PIDFILE >> $LOG 2>&1 &

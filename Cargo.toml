@@ -1,0 +1,16 @@
+[package]
+name = "vidaa-adblocker"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "vidaa-adblocker"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 2
+lto = "fat"
+codegen-units = 1
+# A panic in one query must not take the resolver (and the TV's DNS) down.
+panic = "unwind"
+strip = true

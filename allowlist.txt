@@ -1,0 +1,152 @@
+# alvidaa — never block these.
+#
+# The merge tool (merge-blocklist.py) subtracts every host below from the
+# merged list, so a broader upstream list can never take the TV's own
+# services or the video path down with it.
+#
+# Source of truth for the VIDAA rows: /APPS/domain/domain_list.json on the
+# 55M650ME (55 hosts) minus the endpoints the curated policy blocks on
+# purpose (the ad/telemetry ones in policy/adguard-blocklist.txt).
+# Source of truth for the Google rows: the YouTube player path.
+
+# VIDAA cloud — app store, OTA, DRM, streaming, launcher services
+amazon-voice.vidaahub.com
+app-tv.vidaahub.com
+appstore-vidaa.vidaahub.com
+archive-mmb-sa.vidaahub.com
+auth-vss.vidaahub.com
+bas-sa.vidaahub.com
+base-ai.vidaahub.com
+base-iot.vidaahub.com
+category-ui-sa.vidaahub.com
+detail-ui-sa.vidaahub.com
+device-ecom.vidaahub.com
+domain.vidaahub.com
+drm-vss.vidaahub.com
+geo-bas-sa.vidaahub.com
+google-voice.vidaahub.com
+home-ui-sa.vidaahub.com
+hub-msg.vidaahub.com
+iot-voice-sa.vidaahub.com
+layout-ui-sa.vidaahub.com
+member-ui-sa.vidaahub.com
+oauth-auth-sa.vidaahub.com
+odinstore-vidaa.vidaahub.com
+ota-tv.vidaahub.com
+param-ui-sa.vidaahub.com
+params-msg-sa.vidaahub.com
+partners-voice.vidaahub.com
+pay-vidaa.vidaahub.com
+prmandroid-msg-sa.vidaahub.com
+profession-ui.vidaahub.com
+recommend-ui-sa.vidaahub.com
+search-ui-sa.vidaahub.com
+ssai-vss.vidaahub.com
+time-bas-sa.vidaahub.com
+topic-ui-sa.vidaahub.com
+tracking-vss.vidaahub.com
+traffic-ui-sa.vidaahub.com
+tts-voice-sa.vidaahub.com
+tvmodules-vidaa.vidaahub.com
+upgrade-plc-tv-sa.vidaahub.com
+vidaa-base-auth-sa.vidaahub.com
+vidaa-voice-sa.vidaahub.com
+voice-sa.vidaahub.com
+web-ecom.vidaahub.com
+web.vidaahub.com
+webapp-tv.vidaahub.com
+
+# Google / YouTube — the video path (the in-stream ads are not here, they
+# come out of the player response; this lane only keeps the video working)
+youtube.com
+www.youtube.com
+m.youtube.com
+music.youtube.com
+youtubei.googleapis.com
+googlevideo.com
+ytimg.com
+yt3.ggpht.com
+ggpht.com
+gvt1.com
+gstatic.com
+fonts.gstatic.com
+
+# Hisense / VIDAA on the other region families — the hosts the VIDAA vendor
+# list (ipanalytics/Hisense-VIDAA-DNS-Clean-TV-Blocklist) would block that
+# are the TV's own *function*, not its ads or telemetry.
+#
+# The rule: this file already protects the -sa mirrors of the TV's services
+# (the map on the 55M650ME minus the endpoints policy/adguard-blocklist.txt
+# blocks on purpose).  The vendor list carries the same services in the
+# -eu/-em/-na families and under hismarttv.com, so the mirrors are protected
+# too: the store, the accounts, the voice, the launcher, the messaging, the
+# geo/time services, the UI configuration and the vendor home.
+#
+# Two of these are not a mirror but a hard piece of evidence:
+#   api.hismarttv.com             the voice SDK base domain on the 55S7NEVS
+#                                 (docs/models/55S7NEVS/.../findings/80-telemetry.md)
+#   voiceservice-eu.hismarttv.com  in the 50A51HUV service map
+#                                 (docs/models/50A51HUV/.../findings/09-endpoints.md)
+# and the repo's own curated policy lists vidaa-base-auth{,-sa,-eu} under
+# KEEP ALLOWED, so the -eu base auth stays resolvable too.
+
+# the platform and voice APIs
+api.hismarttv.com
+api.eu.hismarttv.com
+api.us.hismarttv.com
+api.euro.hismarttv.com
+api-gps-eu.hismarttv.com
+api-gps-em.hismarttv.com
+api-gps-na.hismarttv.com
+api-vidaaasst.hismarttv.com
+assistant.hismarttv.com
+api-launcher-eu.hismarttv.com
+api-launcher-em.hismarttv.com
+api-launcher-na.hismarttv.com
+
+# the accounts, the launcher auth and the voice auth
+auth-eu.hismarttv.com
+auth-em.hismarttv.com
+auth-na.hismarttv.com
+auth-launcher-eu.hismarttv.com
+auth-launcher-em.hismarttv.com
+auth-launcher-na.hismarttv.com
+auth-voiceservice-eu.hismarttv.com
+auth-voiceservice-em.hismarttv.com
+voiceservice-eu.hismarttv.com
+voiceservice-em.hismarttv.com
+
+# the app store
+appstore-eu.hismarttv.com
+appstore-em.hismarttv.com
+appstore-na.hismarttv.com
+app-appstore.hismarttv.com
+pic-appstore.hismarttv.com
+hiapp.hismarttv.com
+
+# messaging, push and the service detection
+msg-eu.hismarttv.com
+msg-em.hismarttv.com
+msg-na.hismarttv.com
+msg-tv.hismarttv.com
+push.hismarttv.com
+notification.hismarttv.com
+detect.hismarttv.com
+cudetect.hismarttv.com
+
+# the vidaahub mirrors of the services this file already protects
+bas-eu.vidaahub.com
+geo-bas-eu.vidaahub.com
+time-bas-eu.vidaahub.com
+vidaa-base-auth-eu.vidaahub.com
+vidaa-voice-eu.vidaahub.com
+iot-voice-eu.vidaahub.com
+home-ui-eu.vidaahub.com
+search-ui-eu.vidaahub.com
+detail-ui-eu.vidaahub.com
+recommend-ui-eu.vidaahub.com
+param-ui-eu.vidaahub.com
+params-msg-eu.vidaahub.com
+static-ui.vidaahub.com
+sttc-iot.vidaahub.com
+hub-v2-msg.vidaahub.com
