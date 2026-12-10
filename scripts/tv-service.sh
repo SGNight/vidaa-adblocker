@@ -37,6 +37,11 @@ if [ -n "$DPID" ] && [ -d "/proc/$DPID" ]; then
   esac
 fi
 
-rm -f $PIDFILE
+# The pidfile is NOT deleted before the launch.  The filter writes it
+# only after it has bound port 53, and it overwrites whatever was there,
+# so a stale pidfile is harmless: the check above ignores a pid that is
+# not a live filter.  Deleting it first would open a window in which two
+# filters race for the port - and the loser would leave no pid behind,
+# so the supervisor would start another one every cycle.
 "$BIN" --listen 127.0.0.1 --port 53 --blocklist $DIR/blocklist.txt \
   --pidfile $PIDFILE >> $LOG 2>&1 &

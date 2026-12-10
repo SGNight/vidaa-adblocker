@@ -5,6 +5,11 @@
 # and the ad SDK's own embedded fallback map (hisenseUI_applications/UI/apiservice/
 # adService.js + operation-ui/apps/ads/js/app.js).
 #
+# Every host here is also in the two pinned upstream layers (measured
+# 2026-12-10: all 44), so this file adds no hosts to the merged list
+# today.  It is kept because it is the device-measured seed and because
+# the kernel lane reads the same file.
+#
 # Applied two ways, both reversible:
 #   1. DNS lane — paste these as AdGuard Home per-client rules (ADGUARD_APPLY.md),
 #      or point the TV at the DNS filter (vidaa-adblocker), which reads this same file.

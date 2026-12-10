@@ -147,8 +147,16 @@ vidaa-adblocker --blocklist /var/local/vidaa-adblocker/blocklist.txt
 | `--blocklist PATH` | `/var/local/vidaa-adblocker/blocklist.txt` | the policy file |
 | `--upstream IP:PORT` | AdGuard family | where everything else goes |
 | `--pidfile PATH` | - | write the pid, remove it on exit |
+| `--redirect HOST=IP` | - | answer one host with a fixed address |
 | `--redirect-file PATH` | `/var/local/vidaa-adblocker/redirects.txt` | redirect table, re-read on change |
+| `--log-all` | off | log every query, not only the blocked ones |
 | `--log-max-bytes N` | `262144` | cap on the log file |
+
+The two **redirect** flags are the ad lane's mechanism - the lane pointed
+the YouTube app at a local server by answering a name with an address.  The
+lane is retired on the TV (findings 25 of the alvidaa project), but its
+tooling is kept and still starts a second filter with
+`--redirect-file`, so the flags stay.
 
 ## The policy
 
@@ -161,6 +169,13 @@ One file in AdGuard syntax (`policy/adguard-blocklist.txt`):
 ```
 
 `allowlist.txt` subtracts the hosts that must never be blocked.
+
+Every host in `policy/adguard-blocklist.txt` is **also** covered by the two
+pinned upstream layers - measured on 2026-12-10, all 44 of them - so the
+curated file adds no hosts to the merged list at the moment.  It is kept
+because it is the **device-measured** seed (it came off this TV's own
+domain map, not off a list of somebody else's) and because the kernel lane
+in the alvidaa project reads the same file.
 
 ```sh
 ./scripts/merge-blocklist.py --out merged.txt

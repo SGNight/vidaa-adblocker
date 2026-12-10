@@ -81,7 +81,7 @@ extern "C" {
     fn signal(signum: i32, handler: extern "C" fn(i32)) -> usize;
     fn _exit(code: i32) -> !;
 }
-const USAGE: &str = "vidaa-adblocker [--listen ADDR] [--port PORT] [--blocklist PATH] [--upstream IP:PORT]... [--pidfile PATH] [--redirect HOST=IP]... [--redirect-file PATH] [--log-all] [--log-file PATH] [--log-max-bytes N]";
+const USAGE: &str = "vidaa-adblocker [--listen ADDR] [--port PORT] [--blocklist PATH] [--upstream IP:PORT]... [--pidfile PATH] [--redirect HOST=IP]... [--redirect-file PATH] [--log-all] [--log-max-bytes N]";
 
 /// A redirect: answer with a fixed address instead of forwarding the query.
 ///
@@ -258,6 +258,18 @@ fn refresh_policy(policy: &RwLock<Policy>) {
         Ok(guard) => guard,
         Err(_) => return,
     };
+    // An empty policy is not a smaller policy, it is no policy: the filter
+    // would answer every host as if it were allowed.  The startup path
+    // refuses to serve an empty list, and the reload has to refuse it the
+    // same way - the hosts in force stay in force.
+    if hosts.is_empty() {
+        eprintln!(
+            "vidaa-adblocker: policy reloaded empty - keeping the {} hosts in force",
+            guard.hosts.len()
+        );
+        guard.stamp = new_stamp;
+        return;
+    }
     eprintln!("vidaa-adblocker: policy reloaded, {} hosts", hosts.len());
     guard.hosts = hosts;
     guard.stamp = new_stamp;
@@ -712,7 +724,6 @@ fn main() {
     // of magnitude above what the filter needs and two below what the
     // partition can give away.
     let mut log_max_bytes: u64 = 262_144;
-    let mut log_file_arg: Option<String> = None;
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut index = 0;
     while index < args.len() {
@@ -759,9 +770,6 @@ fn main() {
                     log_max_bytes = raw.parse().unwrap_or(log_max_bytes);
                 }
             }
-            "--log-file" => {
-                log_file_arg = value();
-            }
             "-h" | "--help" => {
                 println!("{}", USAGE);
                 return;
@@ -782,10 +790,7 @@ fn main() {
     // The log the daemon writes to: the file behind stderr when there is
     // one (or the one the caller names), and the cap that keeps it from
     // filling the partition.
-    let log_file = match log_file_arg {
-        Some(path) => Some(PathBuf::from(path)),
-        None => discover_log_file(),
-    };
+    let log_file = discover_log_file();
     eprintln!(
         "vidaa-adblocker: log file {:?}, cap {} bytes",
         log_file, log_max_bytes
@@ -1090,6 +1095,26 @@ mod tests {
         assert!(
             !policy.read().unwrap().blocked("one.example"),
             "the old hosts must be gone"
+        );
+        let _ = fs::remove_file(&path);
+    }
+
+    #[test]
+    fn an_empty_policy_reload_keeps_the_hosts_in_force() {
+        let path = std::env::temp_dir().join("vidaa-adblocker-empty-policy-test");
+        fs::write(&path, "||one.example^\n").unwrap();
+        let policy = RwLock::new(Policy::load(&path).unwrap());
+        assert!(policy.read().unwrap().blocked("one.example"));
+        // The stamp is the mtime, and the mtime has to differ: sleep
+        // past the second the first write landed in.
+        std::thread::sleep(std::time::Duration::from_millis(1100));
+        // A truncated or half-written policy file must not turn the
+        // filter into a resolver that allows everything.
+        fs::write(&path, "").unwrap();
+        refresh_policy(&policy);
+        assert!(
+            policy.read().unwrap().blocked("one.example"),
+            "the hosts in force must survive an empty reload"
         );
         let _ = fs::remove_file(&path);
     }
