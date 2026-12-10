@@ -7,6 +7,12 @@ It answers `0.0.0.0` for blocked hosts, forwards everything else, and
 re-reads its policy file when the file changes, so a new blocklist is a push
 rather than a reinstall.
 
+The measurements, the traps and the reasoning behind this filter are in the
+[alvidaa](https://github.com/SGNight/alvidaa) project, under
+`docs/models/55M650ME/V0000.09.09C.P0930/`. Its sibling project is
+[vidaa-su](https://github.com/SGNight/vidaa-su), the root daemon that puts this
+filter on the TV.
+
 ## Features
 
 - **One static binary** - `std` only, cross-compiled to
@@ -96,7 +102,7 @@ the stock boot script offers is the hook it already runs:
 ```
 
 so the same service script goes into `/var/local/otaTest.sh`, or into any
-script that it calls.  The [alvidaa project](https://github.com/carteakey/alvidaa)
+script that it calls.  The [alvidaa project](https://github.com/SGNight/alvidaa)
 does exactly this; its measured version is under
 `docs/models/55M650ME/V0000.09.09C.P0930/`.
 
@@ -208,7 +214,7 @@ query, 14 MB of RSS.
 
 Built while working on a 55M650ME. The measurements, the traps and the
 reasoning are in the
-[alvidaa project](https://github.com/carteakey/alvidaa), under
+[alvidaa project](https://github.com/SGNight/alvidaa), under
 `docs/models/55M650ME/V0000.09.09C.P0930/`.
 
 ## License
