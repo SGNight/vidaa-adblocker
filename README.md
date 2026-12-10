@@ -131,7 +131,7 @@ ad host that answers a real address means the policy is not loaded.
 
 ```sh
 ./scripts/build.sh                   # the armv7 binary for the TV
-cargo test                           # 18 tests
+cargo test                           # 19 tests
 python3 scripts/test-merge-blocklist.py   # the two-layer merge
 python3 scripts/dnsfilter.py --selftest   # the host-side lane
 ```
