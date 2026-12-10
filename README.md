@@ -12,9 +12,11 @@ rather than a reinstall.
 - **One static binary** - `std` only, cross-compiled to
   `armv7-unknown-linux-musleabihf`; 470 KB on the TV, nothing to install
   beside it.
-- **A merged ad + telemetry policy** - the curated VIDAA list, a pinned
-  hagezi tier and the pinned ipanalytics vendor list, minus an allowlist
-  that keeps the TV's own services working. 230 833 hosts on a 55M650ME.
+- **A merged ad + telemetry policy** - the curated VIDAA list, the
+  [hagezi/dns-blocklists](https://github.com/hagezi/dns-blocklists) `adblock/pro`
+  tier pinned at `69abb8a7`, the pinned ipanalytics vendor list, minus an
+  allowlist that keeps the TV's own services working. 230 833 hosts on a
+  55M650ME - 230 768 of them from the hagezi tier.
 - **Constant cost per query** - the lookup is a label walk over a hash set,
   so the size of the list does not enter the query cost.
 - **Hot reload** - the policy is re-read when the file's mtime changes.
