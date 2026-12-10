@@ -29,11 +29,16 @@ export PATH=$BASE/bin:$PATH
 # pidfile names a pid, the cmdline says whether that pid is the filter.
 # The pidfile is read once - a test and a read would be two moments, and
 # the file can vanish between them.
+# The cmdline has to START with the binary's path: a loose "does it
+# mention vidaa-adblocker" match also matches this very script
+# (/bin/sh /var/local/vidaa-adblocker-service.sh), so a pid that the
+# kernel handed to one of these shells after a reboot would look like a
+# live filter - and the resolver would never come up.
 DPID=$(cat $PIDFILE 2>/dev/null)
 if [ -n "$DPID" ] && [ -d "/proc/$DPID" ]; then
   CL=$(cat "/proc/$DPID/cmdline" 2>/dev/null)
   case "$CL" in
-    *vidaa-adblocker*) exit 0 ;;
+    "$BIN"*) exit 0 ;;
   esac
 fi
 
