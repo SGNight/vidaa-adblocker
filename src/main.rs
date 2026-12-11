@@ -31,7 +31,16 @@ use std::time::{Duration, SystemTime};
 
 const DEFAULT_LISTEN: &str = "127.0.0.1";
 const DEFAULT_PORT: u16 = 53;
-const DEFAULT_UPSTREAM: &[&str] = &["94.140.14.15:53", "94.140.15.16:53"];
+/// The upstream resolvers: AdGuard DNS, the DEFAULT pair.
+///
+/// The family-protection pair (94.140.14.15 / 94.140.15.16) was here first
+/// and it broke the YouTube app: family protection answers www.youtube.com
+/// and youtubei.googleapis.com with a CNAME to restrictmoderate.youtube.com -
+/// Google's restricted page - so the app could load no feed, no account and no
+/// history, and it looked like the app started fresh every time (measured on
+/// the TV, 2026-12-11). The default pair serves the real hosts and still
+/// blocks ads; the family's adult-content filter is the part that is given up.
+const DEFAULT_UPSTREAM: &[&str] = &["94.140.14.14:53", "94.140.15.15:53"];
 /// The redirect targets live next to the blocklist, so the daemon picks them
 /// up on every boot without the boot hook changing its command line.
 const DEFAULT_REDIRECT_FILE: &str = "/var/local/vidaa-adblocker/redirects.txt";

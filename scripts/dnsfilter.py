@@ -6,7 +6,8 @@ level up from this script)
 and applied it on the owner's Pi, through AdGuard Home, per client (ADGUARD_APPLY.md).
 A TV on a LAN without AdGuard Home needs the filter itself. This is it: a small
 UDP/TCP resolver that answers 0.0.0.0 for every blocked host and forwards the rest
-to an upstream resolver (AdGuard family protection by default).
+to an upstream resolver (AdGuard DNS by default - the default pair; family
+protection answers YouTube with Google's restricted page).
 
 Layering (findings 09): the resolver carries the policy, the TV's iptables rules are
 the kernel backstop, and drift-check.cjs asks whether the pair still holds.
@@ -14,7 +15,7 @@ the kernel backstop, and drift-check.cjs asks whether the pair still holds.
 Usage:
   python3 scripts/dnsfilter.py --listen 0.0.0.0 --port 5353 \\
       --blocklist policy/adguard-blocklist.txt \\
-      --upstream 94.140.14.15 94.140.15.16
+      --upstream 94.140.14.14 94.140.15.15
   python3 scripts/dnsfilter.py --selftest
 
 Deliberately small: no cache (the blocklist is the policy, the upstream is fast),
@@ -34,7 +35,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # the project root: the policy and the parser fixture live one level up
 ROOT = os.path.dirname(HERE)
 DEFAULT_BLOCKLIST = os.path.join(ROOT, "policy", "adguard-blocklist.txt")
-DEFAULT_UPSTREAM = ["94.140.14.15", "94.140.15.16"]
+# AdGuard DNS, the DEFAULT pair. The family-protection pair (.15/.16)
+# answers YouTube with a CNAME to restrictmoderate.youtube.com - Google's
+# restricted page - which left the YouTube app with no feed and no history.
+DEFAULT_UPSTREAM = ["94.140.14.14", "94.140.15.15"]
 
 TYPE_A = 1
 TYPE_AAAA = 28

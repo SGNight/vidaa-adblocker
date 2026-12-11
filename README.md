@@ -111,13 +111,17 @@ does exactly this; its measured version is under
 ```
 /var/local/etc/resolv.conf
   nameserver 127.0.0.1
-  nameserver 94.140.14.15
-  nameserver 94.140.15.16
+  nameserver 94.140.14.14
+  nameserver 94.140.15.15
   options timeout:2 attempts:2
 ```
 
-The two AdGuard family resolvers stay as **fallbacks**: if the filter dies,
-the TV keeps working DNS.  The DHCP client rewrites this file at every
+The two AdGuard **default** resolvers stay as **fallbacks**: if the filter dies,
+the TV keeps working DNS.  They are the default pair, not the family-protection
+pair: family protection answers `www.youtube.com` and `youtubei.googleapis.com`
+with a CNAME to `restrictmoderate.youtube.com` - Google's restricted page - and the
+YouTube app then loads no feed, no account and no history (measured on the TV,
+2026-12-11).  The DHCP client rewrites this file at every
 boot, so the pin has to be **re-applied** - which is what the boot entry
 above should do, next to the launch.
 
@@ -153,7 +157,7 @@ vidaa-adblocker --blocklist /var/local/vidaa-adblocker/blocklist.txt
 | `--listen ADDR` | `127.0.0.1` | address to serve DNS on |
 | `--port PORT` | `53` | the port |
 | `--blocklist PATH` | `/var/local/vidaa-adblocker/blocklist.txt` | the policy file |
-| `--upstream IP:PORT` | AdGuard family | where everything else goes |
+| `--upstream IP:PORT` | AdGuard default | where everything else goes |
 | `--pidfile PATH` | - | write the pid, remove it on exit |
 | `--redirect HOST=IP` | - | answer one host with a fixed address |
 | `--redirect-file PATH` | `/var/local/vidaa-adblocker/redirects.txt` | redirect table, re-read on change |
