@@ -199,12 +199,23 @@ vidaa-adblocker-update --out /var/local/vidaa-adblocker/blocklist.txt \
 | `--max-age SECONDS` | `86400` | how old the list on disk may be |
 | `--interval SECONDS` | `3600` | how often it looks |
 | `--min-hosts N` | `100000` | refuse a merge below this |
+| `--ca-file PATH` | - | a CA bundle to trust - the TV has no root store |
 | `--log PATH` | - | where it writes what it did |
 
 The updater and the host-side merge tool have to agree - a policy that
 differs between the two is a policy nobody can reason about - so
 `scripts/test-parity.py` runs both over the same fixtures and compares
 the result.
+
+**The TV has no root store.** `/etc/ssl/certs` is not there, so Go's TLS
+refuses every certificate with *signed by an unknown authority* and the
+refresh cannot happen. The bundle is pointed at with `--ca-file` (Go
+reads `SSL_CERT_FILE` when it first builds the root pool), and the boot
+script passes it when the file is there:
+
+```sh
+[ -f $DIR/ca-bundle.crt ] && CAFLAG="--ca-file $DIR/ca-bundle.crt"
+```
 
 ## The policy
 

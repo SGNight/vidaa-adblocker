@@ -86,6 +86,7 @@ func main() {
 	interval := flag.Int64("interval", 3600, "seconds between checks")
 	minHosts := flag.Int("min-hosts", 100000, "the merged list must have at least this many hosts, or the fetch is refused")
 	timeout := flag.Int64("timeout", 120, "per-request timeout in seconds")
+	caFile := flag.String("ca-file", "", "a CA bundle to trust - the TV has no system root store, so Go needs to be told where the roots are")
 	logPath := flag.String("log", "/var/local/vidaa-adblocker/update.log", "log file")
 	once := flag.Bool("once", false, "do one check and exit (the default is to keep checking)")
 	flag.Parse()
@@ -108,6 +109,20 @@ func main() {
 
 	logger, closeLog := setupLog(cfg.logPath)
 	defer closeLog()
+
+	// The TV has no root store: /etc/ssl/certs is not there, so Go's
+	// TLS refuses every certificate ("signed by unknown authority").
+	// The bundle is pointed at with SSL_CERT_FILE, which Go reads when
+	// it first builds the root pool - so it has to be set before the
+	// first request, not after.
+	if *caFile != "" {
+		if _, err := os.Stat(*caFile); err != nil {
+			logger.Printf("the CA bundle %s cannot be read: %v - the refresh will fail", *caFile, err)
+		} else {
+			os.Setenv("SSL_CERT_FILE", *caFile)
+			logger.Printf("trusting the roots in %s", *caFile)
+		}
+	}
 
 	if err := run(cfg, logger); err != nil {
 		logger.Printf("refresh failed, the policy in force stays in force: %v", err)

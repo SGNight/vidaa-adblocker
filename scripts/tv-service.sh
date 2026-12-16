@@ -57,10 +57,15 @@ if [ -x $UPDATER ]; then
     esac
   fi
   if [ $UALIVE -eq 0 ]; then
+    # The TV has no root store, so the updater needs to be told where the
+    # roots are - without the bundle every certificate is "signed by an
+    # unknown authority" and the refresh fails.
+    CAFLAG=
+    [ -f $DIR/ca-bundle.crt ] && CAFLAG="--ca-file $DIR/ca-bundle.crt"
     # The updater writes its own log file; stderr goes to the filter's
     # log as well, so a start-up failure is visible there.
     setsid "$UPDATER" --out $DIR/blocklist.txt --ours $DIR/policy.txt \
-      --allow $DIR/allowlist.txt --log $ULOG >> $LOG 2>&1 < /dev/null &
+      --allow $DIR/allowlist.txt $CAFLAG --log $ULOG >> $LOG 2>&1 < /dev/null &
     echo $! > $UPIDFILE
   fi
 fi
