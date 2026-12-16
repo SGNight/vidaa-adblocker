@@ -1,5 +1,6 @@
 #!/bin/sh
-# Start the vidaa-adblocker filter on the TV.
+# Start the vidaa-adblocker filter on the TV, and the updater that keeps
+# its policy fresh.
 #
 # This is the rc.local entry, as a file of its own:
 #
@@ -14,16 +15,55 @@
 # The resolver's pidfile is written only after it has bound, so a filter
 # that failed to start leaves no pid behind - and the check below would
 # not be fooled by one.
+#
+# v2 (2026-12-15): the updater.
+#   - vidaa-adblocker-update fetches the upstream list on the TV itself:
+#     on the first boot (no list yet) and then whenever the list on disk
+#     is more than 24 h old.  The TV has no HTTPS client of its own, so
+#     the updater is a separate static binary with TLS in it.
+#   - it runs as its own process, guarded by its own pidfile, so the
+#     loop that calls this script every 30 s does not start a second one.
+#   - a missing updater is not an error: the filter works with the list
+#     that is on the disk.
 umask 022
 BASE=/var/local
 DIR=$BASE/vidaa-adblocker
 BIN=$DIR/vidaa-adblocker
 PIDFILE=$DIR/vidaa-adblocker.pid
 LOG=$DIR/vidaa-adblocker.log
+UPDATER=$DIR/vidaa-adblocker-update
+UPIDFILE=$DIR/vidaa-adblocker-update.pid
+ULOG=$DIR/update.log
 export PATH=$BASE/bin:$PATH
 
 # no filter, no binary, nothing to do
 [ -x $BIN ] || exit 0
+
+# --- the updater: the policy stays fresh without a push ---
+# It comes first, because the filter's own liveness check below exits
+# when the filter is already running - and the updater has to be there
+# in that case too.
+#
+# The pidfile is written by this script, so the guard is the same shape
+# as the filter's: a pid that is alive and whose cmdline starts with
+# the updater's path.  The updater has no pidfile of its own.
+if [ -x $UPDATER ]; then
+  UPID=$(cat $UPIDFILE 2>/dev/null)
+  UALIVE=0
+  if [ -n "$UPID" ] && [ -d "/proc/$UPID" ]; then
+    UCL=$(cat "/proc/$UPID/cmdline" 2>/dev/null)
+    case "$UCL" in
+      "$UPDATER"*) UALIVE=1 ;;
+    esac
+  fi
+  if [ $UALIVE -eq 0 ]; then
+    # The updater writes its own log file; stderr goes to the filter's
+    # log as well, so a start-up failure is visible there.
+    setsid "$UPDATER" --out $DIR/blocklist.txt --ours $DIR/policy.txt \
+      --allow $DIR/allowlist.txt --log $ULOG >> $LOG 2>&1 < /dev/null &
+    echo $! > $UPIDFILE
+  fi
+fi
 
 # Is a live filter already running?  Same rule as the daemon's: the
 # pidfile names a pid, the cmdline says whether that pid is the filter.

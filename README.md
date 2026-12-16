@@ -26,6 +26,12 @@ filter on the TV.
 - **Constant cost per query** - the lookup is a label walk over a hash set,
   so the size of the list does not enter the query cost.
 - **Hot reload** - the policy is re-read when the file's mtime changes.
+- **The TV keeps it fresh** - `vidaa-adblocker-update` fetches the upstream
+  list **on the TV**: on the first boot (there is no list yet) and then
+  whenever the list on disk is more than 24 h old. The TV has no HTTPS
+  client of its own, so the updater is a separate static binary with TLS in
+  it. It refuses to refresh without the allowlist, refuses a merge below
+  100 000 hosts and refuses one that would shrink the policy by half.
 - **Refuses to start on an empty policy** - a filter that blocks nothing is a
   silent failure, and the owner would never notice.
 - **NODATA for blocked AAAA** - the answer AdGuard Home gives, so a client
@@ -141,8 +147,11 @@ ad host that answers a real address means the policy is not loaded.
 
 ```sh
 ./scripts/build.sh                   # the armv7 binary for the TV
+./scripts/build-updater.sh            # the armv7 updater for the TV
 cargo test                           # 19 tests
+(cd updater && go test ./...)         # 8 tests for the updater
 python3 scripts/test-merge-blocklist.py   # the two-layer merge
+python3 scripts/test-parity.py            # the Go and the Python agree
 python3 scripts/dnsfilter.py --selftest   # the host-side lane
 ```
 
@@ -169,6 +178,33 @@ the YouTube app at a local server by answering a name with an address.  The
 lane is retired on the TV (findings 25 of the alvidaa project), but its
 tooling is kept and still starts a second filter with
 `--redirect-file`, so the flags stay.
+
+## The updater
+
+```sh
+./scripts/build-updater.sh   # target/armv7/vidaa-adblocker-update
+
+# on the TV:
+vidaa-adblocker-update --out /var/local/vidaa-adblocker/blocklist.txt \
+    --ours /var/local/vidaa-adblocker/policy.txt \
+    --allow /var/local/vidaa-adblocker/allowlist.txt
+```
+
+| Flag | Default | What it does |
+| --- | --- | --- |
+| `--out PATH` | - | the merged list it writes |
+| `--ours PATH` | - | the curated policy it merges into the upstream |
+| `--allow PATH` | - | the allowlist it subtracts - **required** |
+| `--url URL` | the two pinned upstreams | where to fetch, repeatable |
+| `--max-age SECONDS` | `86400` | how old the list on disk may be |
+| `--interval SECONDS` | `3600` | how often it looks |
+| `--min-hosts N` | `100000` | refuse a merge below this |
+| `--log PATH` | - | where it writes what it did |
+
+The updater and the host-side merge tool have to agree - a policy that
+differs between the two is a policy nobody can reason about - so
+`scripts/test-parity.py` runs both over the same fixtures and compares
+the result.
 
 ## The policy
 
